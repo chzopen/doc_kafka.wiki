@@ -20,8 +20,11 @@
             .
     123 => bill@gmail.com
 
-Log compaction gives us a more granular retention mechanism so that we are guaranteed to retain at least the last update for each primary key (e.g. bill@gmail.com). By doing this we guarantee that the log contains a full snapshot of the final value for every key not just keys that changed recently. This means downstream consumers can restore their own state off this topic without us having to retain a complete log of all changes.
-Let's start by looking at a few use cases where this is useful, then we'll see how it can be used.
+  Log compaction gives us a more granular retention mechanism so that we are guaranteed to retain at least the last update for each primary key (e.g. bill@gmail.com). By doing this we guarantee that the log contains a full snapshot of the final value for every key not just keys that changed recently. This means downstream consumers can restore their own state off this topic without us having to retain a complete log of all changes.
+
+  Log compaction给了我们一个更大粒度的retention机制，这样我们可以保证每个主键都至少持有最后一条更新记录（如bill@gmail.com）。通过做到这些之后我们可以保证日志包含有一个完整的快照，这个快照包含了每个主键的最后一个记录，而不是仅包含了最近更新的主键的记录。这表示在不要求我们持有完整的所有变更日志的情况下，下游的consumer可以从这个topic恢复它们自己的状态。
+  
+  Let's start by looking at a few use cases where this is useful, then we'll see how it can be used.
 
 Database change subscription. It is often necessary to have a data set in multiple data systems, and often one of these systems is a database of some kind (either a RDBMS or perhaps a new-fangled key-value store). For example you might have a database, a cache, a search cluster, and a Hadoop cluster. Each change to the database will need to be reflected in the cache, the search cluster, and eventually in Hadoop. In the case that one is only handling the real-time updates you only need recent log. But if you want to be able to reload the cache or restore a failed search node you may need a complete data set.
 Event sourcing. This is a style of application design which co-locates query processing with application design and uses a log of changes as the primary store for the application.
