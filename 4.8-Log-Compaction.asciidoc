@@ -30,10 +30,17 @@
 
   Database change subscription. It is often necessary to have a data set in multiple data systems, and often one of these systems is a database of some kind (either a RDBMS or perhaps a new-fangled key-value store). For example you might have a database, a cache, a search cluster, and a Hadoop cluster. Each change to the database will need to be reflected in the cache, the search cluster, and eventually in Hadoop. In the case that one is only handling the real-time updates you only need recent log. But if you want to be able to reload the cache or restore a failed search node you may need a complete data set.
 
-  数据库变更订阅。通常很多数据系统里面都有一个数据集，并这些系统里面有一个是某种类型的数据库（如关系型数据库或新流行的key-value存储系统）。例如你可能会有一个数据库、一个缓存、一个搜索集群、一个hadoop集群。每个数据库的数据变更都必反映到缓存中，然后反映到搜索集群中，最后到达hadoop集群。如果有人只是变更了一下实时数据，那你只是需要一份最新的变更日志。如果你要重新加载缓存或者是恢复一个失效的搜索节点，那么你可能就需要一份完成的数据集了。
+  1、数据库变更订阅。通常很多数据系统里面都有一个数据集，并这些系统里面有一个是某种类型的数据库（如关系型数据库或新流行的key-value存储系统）。例如你可能会有一个数据库、一个缓存、一个搜索集群、一个hadoop集群。每个数据库的数据变更都必反映到缓存中，然后反映到搜索集群中，最后到达hadoop集群。如果有人只是变更了一下实时数据，那你只是需要一份最新的变更日志。如果你要重新加载缓存或者是恢复一个失效的搜索节点，那么你可能就需要一份完成的数据集了。
 
-Event sourcing. This is a style of application design which co-locates query processing with application design and uses a log of changes as the primary store for the application.
-Journaling for high-availability. A process that does local computation can be made fault-tolerant by logging out changes that it makes to it's local state so another process can reload these changes and carry on if it should fail. A concrete example of this is handling counts, aggregations, and other "group by"-like processing in a stream query system. Samza, a real-time stream-processing framework, uses this feature for exactly this purpose.
+  Event sourcing. This is a style of application design which co-locates query processing with application design and uses a log of changes as the primary store for the application.
+  
+  2、事件源。
+  这一句不会翻（co-locates query processing with application design不知道是什么意思）
+
+  3、Journaling for high-availability. A process that does local computation can be made fault-tolerant by logging out changes that it makes to it's local state so another process can reload these changes and carry on if it should fail. A concrete example of this is handling counts, aggregations, and other "group by"-like processing in a stream query system. Samza, a real-time stream-processing framework, uses this feature for exactly this purpose.
+
+  3、高可用性的日志记录。一个进行本地计算的进程可以通过记录它的状态变更的日志而达到容错的能力，因为其它的进程可以在它失效之后重载这些变更然后继续后面的运行。一个具体点的例子就是在一个流式查询系统里面进行记数、聚集、各其它类似group by的处理。Samza，一个实时流处理框架就是使用这些特性来达到这个目的。
+
 In each of these cases one needs primarily to handle the real-time feed of changes, but occasionally, when a machine crashes or data needs to be re-loaded or re-processed, one needs to do a full load. Log compaction allows feeding both of these use cases off the same backing topic. This style of usage of a log is described in more detail in this blog post.
 The general idea is quite simple. If we had infinite log retention, and we logged each change in the above cases, then we would have captured the state of the system at each time from when it first began. Using this complete log, we could restore to any point in time by replaying the first N records in the log. This hypothetical complete log is not very practical for systems that update a single record many times as the log will grow without bound even for a stable dataset. The simple log retention mechanism which throws away old updates will bound space but the log is no longer a way to restore the current state—now restoring from the beginning of the log no longer recreates the current state as old updates may not be captured at all.
 
