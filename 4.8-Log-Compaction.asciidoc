@@ -26,6 +26,8 @@
   
   Let's start by looking at a few use cases where this is useful, then we'll see how it can be used.
 
+  我们再来看看这种功能有用的一些用例，然后再来看看它们可以被怎么使用。
+
 Database change subscription. It is often necessary to have a data set in multiple data systems, and often one of these systems is a database of some kind (either a RDBMS or perhaps a new-fangled key-value store). For example you might have a database, a cache, a search cluster, and a Hadoop cluster. Each change to the database will need to be reflected in the cache, the search cluster, and eventually in Hadoop. In the case that one is only handling the real-time updates you only need recent log. But if you want to be able to reload the cache or restore a failed search node you may need a complete data set.
 Event sourcing. This is a style of application design which co-locates query processing with application design and uses a log of changes as the primary store for the application.
 Journaling for high-availability. A process that does local computation can be made fault-tolerant by logging out changes that it makes to it's local state so another process can reload these changes and carry on if it should fail. A concrete example of this is handling counts, aggregations, and other "group by"-like processing in a stream query system. Samza, a real-time stream-processing framework, uses this feature for exactly this purpose.
