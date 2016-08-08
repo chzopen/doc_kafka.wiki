@@ -82,15 +82,28 @@ image::http://kafka.apache.org/images/log_cleaner_anatomy.png[dddd]
 
   Compaction也是允许删除的。一个消息带着一个key和一个空负载将会被看成是一个从日志删除的消息。这个删除标识将会导致这个key任何前面的消息都被删除（这个key对应的之后所有的消息也一样），但是这个删除标识会特殊一些，它们会在一段时间周期之后被从日志里面清除释放出空间。删除的那个时候的点将不再会被持有，在上图中被标识为“删除滞留点”
 
-The compaction is done in the background by periodically recopying log segments. Cleaning does not block reads and can be throttled to use no more than a configurable amount of I/O throughput to avoid impacting producers and consumers. The actual process of compacting a log segment looks something like this:
+  The compaction is done in the background by periodically recopying log segments. Cleaning does not block reads and can be throttled to use no more than a configurable amount of I/O throughput to avoid impacting producers and consumers. The actual process of compacting a log segment looks something like this:
 
+  compaction是通过在背后周期性的重拷贝日志段实现的。清理操作并不会阻塞读操作，然后会被限制为只使用不超过配置的io吞吐量来避免影响producer和consumer。压实日志段的真实操作看起来有点像下面：
 
+image::http://kafka.apache.org/images/log_compaction.png[ddd]
 
-What guarantees does log compaction provide?
+  What guarantees does log compaction provide?
 
-Log compaction guarantees the following:
-Any consumer that stays caught-up to within the head of the log will see every message that is written; these messages will have sequential offsets.
-Ordering of messages is always maintained. Compaction will never re-order messages, just remove some.
+  日志压实提供了哪些保证？
+
+  Log compaction guarantees the following:
+
+  日志压实保证了以下：
+
+  1、Any consumer that stays caught-up to within the head of the log will see every message that is written; these messages will have sequential offsets.
+
+  1、任何赶上了日志头部的consumer都会见到每一条写入的消息。这些消息将会拥有连续的offset。
+
+  2、Ordering of messages is always maintained. Compaction will never re-order messages, just remove some.
+
+  2、消息的顺序总是会被维护。日志压实永远不会重排消息，只会删除其中的某一些。
+
 The offset for a message never changes. It is the permanent identifier for a position in the log.
 Any read progressing from offset 0 will see at least the final state of all records in the order they were written. All delete markers for deleted records will be seen provided the reader reaches the head of the log in a time period less than the topic's delete.retention.ms setting (the default is 24 hours). This is important as delete marker removal happens concurrently with read (and thus it is important that we not remove any delete marker prior to the reader seeing it).
 Any consumer progressing from the start of the log will see at least the final state of all records in the order they were written. All delete markers for deleted records will be seen provided the consumer reaches the head of the log in a time period less than the topic's delete.retention.ms setting (the default is 24 hours). This is important as delete marker removal happens concurrently with read, and thus it is important that we do not remove any delete marker prior to the consumer seeing it.
