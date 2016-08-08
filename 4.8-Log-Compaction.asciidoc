@@ -1,11 +1,13 @@
   Log compaction ensures that Kafka will always retain at least the last known value for each message key within the log of data for a single topic partition. It addresses use cases and scenarios such as restoring state after application crashes or system failure, or reloading caches after application restarts during operational maintenance. Let's dive into these use cases in more detail and then describe how compaction works.
+
   Log compaction保证kafka在每个topic分区的数据日志内都至少持有最后一条接收到的消息key对应的消息value。它解决了这样一些用例和场景：在应用程序和系统错误之后恢复状态、日常维护中应用重启之后的缓存重新加载。让我们继续深入这些应用场景的细节然后看看compaction是怎么工作的。
 
   So far we have described only the simpler approach to data retention where old log data is discarded after a fixed period of time or when the log reaches some predetermined size. This works well for temporal event data such as logging where each record stands alone. However an important class of data streams are the log of changes to keyed, mutable data (for example, the changes to a database table).
+
   目前为止我们只是描述了简单的data retention的方法，data retention指的是旧的日志数据在固定的时间周期到达之后或者一个预定义的大小到达之后被丢弃。这种方式在像每条记录都是独立的日志等临时事件数据的情况可以工作得很好。但是有一种很关键的数据流类型是有主键的易变数据的变更日志（如数据库表的改变）。
 
-
   Let's discuss a concrete example of such a stream. Say we have a topic containing user email addresses; every time a user updates their email address we send a message to this topic using their user id as the primary key. Now say we send the following messages over some time period for a user with id 123, each message corresponding to a change in email address (messages for other ids are omitted):
+
   让我们来看看这种流数据的具体的例子。假设我们有一个topic，它包含有用户的邮箱地址。每次一个用户更新他们的邮箱地址我们就发送一条消息到这个topic，消息使用它们的用户id作为主键。现在假设我们发送了一段时间下面的消息，这些消息的用户id是123，每条消息都对应着邮箱地址的一个变更（其它用户的消息忽略）。
 
     123 => bill@microsoft.com
