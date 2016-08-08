@@ -67,6 +67,8 @@
 
   Log Compaction的基础
 
+image::http://kafka.apache.org/images/log_cleaner_anatomy.png[dddd]
+
   Here is a high-level picture that shows the logical structure of a Kafka log with the offset for each message.
 
   这些有张高级别的图片，它显示了kafka内每条消息和它对应的offset的逻辑结构。
