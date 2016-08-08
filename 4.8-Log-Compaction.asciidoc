@@ -78,8 +78,9 @@ image::http://kafka.apache.org/images/log_cleaner_anatomy.png[dddd]
 
   这个日志的头部跟传统的kafka日志的头部是一样的。它有稠密的、连续的offset，然后持有所有的消息。Log compaction为处理日志的尾部增加了一个选项。上图显示了一个带有压紧的尾部的日志。请注意日志尾部的消息持有它们被第一次写入时分配的原始offset，这些offset永远都不会改变。还需要注意到所有的offset都保留着在日志里的合法位置，即使这些消息以及offset已经被压实到其它的地方去。在这些场景，这个位置是可以跟日志里面出现的下一个最高offset区分开来的。例如上图的offset 36、37、38都是相同的位置，然后一个从这些offset内任意一个开始的读操作都是返回从38开始的消息。
 
+  Compaction also allows for deletes. A message with a key and a null payload will be treated as a delete from the log. This delete marker will cause any prior message with that key to be removed (as would any new message with that key), but delete markers are special in that they will themselves be cleaned out of the log after a period of time to free up space. The point in time at which deletes are no longer retained is marked as the "delete retention point" in the above diagram.
 
-Compaction also allows for deletes. A message with a key and a null payload will be treated as a delete from the log. This delete marker will cause any prior message with that key to be removed (as would any new message with that key), but delete markers are special in that they will themselves be cleaned out of the log after a period of time to free up space. The point in time at which deletes are no longer retained is marked as the "delete retention point" in the above diagram.
+  Compaction也是允许删除的。一个消息带着一个key和一个空负载将会被看成是一个从日志删除的消息。这个删除标识将会导致这个key任何前面的消息都被删除（这个key对应的之后所有的消息也一样），但是这个删除标识会特殊一些，它们会在一段时间周期之后被从日志里面清除释放出空间。删除的那个时候的点将不再会被持有，在上图中被标识为“删除滞留点”
 
 The compaction is done in the background by periodically recopying log segments. Cleaning does not block reads and can be throttled to use no more than a configurable amount of I/O throughput to avoid impacting producers and consumers. The actual process of compacting a log segment looks something like this:
 
