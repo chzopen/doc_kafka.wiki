@@ -4,6 +4,10 @@
 
   So far we have described only the simpler approach to data retention where old log data is discarded after a fixed period of time or when the log reaches some predetermined size. This works well for temporal event data such as logging where each record stands alone. However an important class of data streams are the log of changes to keyed, mutable data (for example, the changes to a database table).
 
+  
+  目前为止我们只是描述了简单的data retention的方法，data retention指的是旧的日志数据在固定的时间周期到达之后或者一个预定义的大小到达之后被丢弃。这种方式在像每条记录都是独立的日志等临时事件数据的情况可以工作得很好。但是有一种很关键的数据类型是有主键的易变数据的变更日志（如数据库表的改变）。
+
+
 Let's discuss a concrete example of such a stream. Say we have a topic containing user email addresses; every time a user updates their email address we send a message to this topic using their user id as the primary key. Now say we send the following messages over some time period for a user with id 123, each message corresponding to a change in email address (messages for other ids are omitted):
 
     123 => bill@microsoft.com
