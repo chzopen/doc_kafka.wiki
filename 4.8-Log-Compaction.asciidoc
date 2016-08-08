@@ -53,7 +53,9 @@
   
   Log compaction是一种细粒度的每条记录滞留机制，而不是粗粒度的基于时间的滞留机制。主要思想是有选择性的删除一些同一个主键有更新的数据变更记录的数据。通过这种方法就可以保证每个主键在日志里面都至少拥有最后一条状态记录。
 
-This retention policy can be set per-topic, so a single cluster can have some topics where retention is enforced by size or time and other topics where retention is enforced by compaction.
+  This retention policy can be set per-topic, so a single cluster can have some topics where retention is enforced by size or time and other topics where retention is enforced by compaction.
+
+  因为每个topic都可以设置滞留策略，所以单个集群可以拥有一些topic是基于大小和时间的滞留策略，然后另外一些topic是基于compaction的滞留策略。
 
 This functionality is inspired by one of LinkedIn's oldest and most successful pieces of infrastructure—a database changelog caching service called Databus. Unlike most log-structured storage systems Kafka is built for subscription and organizes data for fast linear reads and writes. Unlike Databus, Kafka acts as a source-of-truth store so it is useful even in situations where the upstream data source would not otherwise be replayable.
 
