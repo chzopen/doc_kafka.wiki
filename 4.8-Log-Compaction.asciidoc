@@ -57,7 +57,11 @@
 
   因为每个topic都可以设置滞留策略，所以单个集群可以拥有一些topic是基于大小和时间的滞留策略，然后另外一些topic是基于compaction的滞留策略。
 
-This functionality is inspired by one of LinkedIn's oldest and most successful pieces of infrastructure—a database changelog caching service called Databus. Unlike most log-structured storage systems Kafka is built for subscription and organizes data for fast linear reads and writes. Unlike Databus, Kafka acts as a source-of-truth store so it is useful even in situations where the upstream data source would not otherwise be replayable.
+  This functionality is inspired by one of LinkedIn's oldest and most successful pieces of infrastructure—a database changelog caching service called Databus. Unlike most log-structured storage systems Kafka is built for subscription and organizes data for fast linear reads and writes. Unlike Databus, Kafka acts as a source-of-truth store so it is useful even in situations where the upstream data source would not otherwise be replayable.
+
+  这个功能的灵感来源于一个LinkedIn的最老且是最成功的架构的一部份--一个称为Databus的数据库变更日志缓存服务。
+跟大部份的基于日志的存储系统不同，kafka是为了订阅和快速线性的读写组织数据而构建的。
+跟Databus不同，kafka承担一个真实源存储的角色，所以在某些上游数据源不是很可靠的情况也是有用的。
 
 Log Compaction Basics
 
