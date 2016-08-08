@@ -1,7 +1,6 @@
   Log compaction ensures that Kafka will always retain at least the last known value for each message key within the log of data for a single topic partition. It addresses use cases and scenarios such as restoring state after application crashes or system failure, or reloading caches after application restarts during operational maintenance. Let's dive into these use cases in more detail and then describe how compaction works.
 
-  Log compaction保证kafka在每个topic分区的数据日志内都至少持有最后一条接收到的消息key对应的消息value。
-
+  Log compaction保证kafka在每个topic分区的数据日志内都至少持有最后一条接收到的消息key对应的消息value。它解决了这样一些用例和场景：在应用程序和系统错误之后恢复状态、日常维护中应用重启之后的缓存重新加载。让我们继续深入这些应用场景的细节然后看看compaction是怎么工作的。
 
   So far we have described only the simpler approach to data retention where old log data is discarded after a fixed period of time or when the log reaches some predetermined size. This works well for temporal event data such as logging where each record stands alone. However an important class of data streams are the log of changes to keyed, mutable data (for example, the changes to a database table).
 
