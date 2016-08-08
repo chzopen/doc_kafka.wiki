@@ -49,7 +49,9 @@
 
   其中主要的思想是很简单的。如果我们持有无限日志，然后记录上面用例的每一次变更，那么我们就会捕获到系统状态从最开始之后的每一次变更。通过这个完整的日志，我们通过重做日志记录的前面N次动作可以恢复到任意时间点的状态。这种假设的完整的日志对于一个会更改一条记录很多次的系统来说是不实际的，因为日志会无边界的增长，即使对于一个相对稳定的系统也一样。简单的日志滞留机制即丢弃旧数据的方式会限制日志的无限制增长，但是这些日志也就不再可以恢复系统的当前状态。因为现在从最开始的日志恢复的方法不再可以重新创建当前状态了，因为旧的一些数据更新已经被丢弃了。
 
-Log compaction is a mechanism to give finer-grained per-record retention, rather than the coarser-grained time-based retention. The idea is to selectively remove records where we have a more recent update with the same primary key. This way the log is guaranteed to have at least the last state for each key.
+  Log compaction is a mechanism to give finer-grained per-record retention, rather than the coarser-grained time-based retention. The idea is to selectively remove records where we have a more recent update with the same primary key. This way the log is guaranteed to have at least the last state for each key.
+  
+  Log compaction是一种细粒度的每条记录滞留机制，而不是粗粒度的基于时间的滞留机制。主要思想是有选择性的删除一些同一个主键有更新的数据变更记录的数据。通过这种方法就可以保证每个主键在日志里面都至少拥有最后一条状态记录。
 
 This retention policy can be set per-topic, so a single cluster can have some topics where retention is enforced by size or time and other topics where retention is enforced by compaction.
 
