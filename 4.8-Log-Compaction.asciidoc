@@ -96,11 +96,18 @@ image::http://kafka.apache.org/images/log_compaction.png[ddd]
   Log compaction is handled by the log cleaner, a pool of background threads that recopy log segment files, removing records whose key appears in the head of the log. Each compactor thread works as follows:
   日志压实是通过log cleaner进行的，这是一个后台线程池，负责重拷贝日志段文件，并删除掉日志头部里面有对应key的记录。每个压实线程进行下面的几点工作：
 
-It chooses the log that has the highest ratio of log head to log tail
-It creates a succinct summary of the last offset for each key in the head of the log
-It recopies the log from beginning to end removing keys which have a later occurrence in the log. New, clean segments are swapped into the log immediately so the additional disk space required is just one additional log segment (not a fully copy of the log).
-The summary of the log head is essentially just a space-compact hash table. It uses exactly 24 bytes per entry. As a result with 8GB of cleaner buffer one cleaner iteration can clean around 366GB of log head (assuming 1k messages).
+  1、It chooses the log that has the highest ratio of log head to log tail
+  1、选择日志头部和尾部有最高比率的日志文件。
+
+  2、It creates a succinct summary of the last offset for each key in the head of the log
+  2、为日志头部的每个key的最后一个offset创建一个简洁的摘要。
+
+  3、It recopies the log from beginning to end removing keys which have a later occurrence in the log. New, clean segments are swapped into the log immediately so the additional disk space required is just one additional log segment (not a fully copy of the log).
+  3、从头到尾地重拷贝日志文件，并删除掉日志文件里面有更新的occurrence的keys。新的干净的段立即被置换进日志里去，所以一次重拷贝需要的额外的磁盘空间就仅仅只是一个额外的日志段的大小（而不一次完整的重拷贝的日志文件的大小）。
+
+  4、The summary of the log head is essentially just a space-compact hash table. It uses exactly 24 bytes per entry. As a result with 8GB of cleaner buffer one cleaner iteration can clean around 366GB of log head (assuming 1k messages).
 Configuring The Log Cleaner
+  4、日志头部摘要本质上只是一个空间压实的散列表。每一个entry只需要确切的24bytes。作为一个8GB的cleaner缓冲的结果，在一次迭代中它可能清理掉大约366GB的日志头部（假设消息是1k大小）
 
 The log cleaner is disabled by default. To enable it set the server config
   log.cleaner.enable=true
