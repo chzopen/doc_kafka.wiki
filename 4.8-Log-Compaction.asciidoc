@@ -90,10 +90,12 @@ image::http://kafka.apache.org/images/log_compaction.png[ddd]
   5、Any consumer progressing from the start of the log will see at least the final state of all records in the order they were written. All delete markers for deleted records will be seen provided the consumer reaches the head of the log in a time period less than the topic's delete.retention.ms setting (the default is 24 hours). This is important as delete marker removal happens concurrently with read, and thus it is important that we do not remove any delete marker prior to the consumer seeing it.
   5、所有的从日志开头开始的consumer都会看到所有记录至少最后的状态，且看到的是以他们被写入的顺序。已删除记录的删除标识在不超过topic的delete.retention.ms设置的一段时间周期内是可见的，它使consumer可以到达log的头部。这点很重要，因为删除标识的删除跟读操作是并发进行的（因此我们不会在reader看见删除标识之前删除它）。
 
-Log Compaction Details
-日志压实细节
+  Log Compaction Details
+  日志压实细节
 
-Log compaction is handled by the log cleaner, a pool of background threads that recopy log segment files, removing records whose key appears in the head of the log. Each compactor thread works as follows:
+  Log compaction is handled by the log cleaner, a pool of background threads that recopy log segment files, removing records whose key appears in the head of the log. Each compactor thread works as follows:
+  日志压实是通过log cleaner进行的，这是一个后台线程池，负责重拷贝日志段文件，并删除掉日志头部里面有对应key的记录。每个压实线程进行下面的几点工作：
+
 It chooses the log that has the highest ratio of log head to log tail
 It creates a succinct summary of the last offset for each key in the head of the log
 It recopies the log from beginning to end removing keys which have a later occurrence in the log. New, clean segments are swapped into the log immediately so the additional disk space required is just one additional log segment (not a fully copy of the log).
