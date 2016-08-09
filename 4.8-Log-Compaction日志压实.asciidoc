@@ -1,8 +1,8 @@
     Log compaction ensures that Kafka will always retain at least the last known value for each message key within the log of data for a single topic partition. It addresses use cases and scenarios such as restoring state after application crashes or system failure, or reloading caches after application restarts during operational maintenance. Let's dive into these use cases in more detail and then describe how compaction works.
-    Log compaction保证kafka在每个topic分区的数据日志内都至少持有最后一条接收到的消息key对应的消息value。它解决了这样一些用例和场景：在应用程序和系统错误之后恢复状态、日常维护中应用重启之后的缓存重新加载。让我们继续深入这些应用场景的细节然后看看compaction是怎么工作的。
+    日志压实保证kafka在每个topic分区的数据日志内都至少持有最后一条接收到的消息key对应的消息value。它解决了这样一些用例和场景：在应用程序和系统错误之后恢复状态、日常维护中应用重启之后的缓存重新加载。让我们继续深入这些应用场景的细节然后看看日志压实是怎么工作的。
 
     So far we have described only the simpler approach to data retention where old log data is discarded after a fixed period of time or when the log reaches some predetermined size. This works well for temporal event data such as logging where each record stands alone. However an important class of data streams are the log of changes to keyed, mutable data (for example, the changes to a database table).
-    目前为止我们只是描述了简单的data retention的方法，data retention指的是旧的日志数据在固定的时间周期到达之后或者一个预定义的大小到达之后被丢弃。这种方式在像每条记录都是独立的日志等临时事件数据的情况可以工作得很好。但是有一种很关键的数据流类型是有主键的易变数据的变更日志（如数据库表的改变）。
+    目前为止我们只是描述了简单的数据滞留的方法，数据滞留指的是旧的日志数据在固定的时间周期到达之后或者一个预定义的大小到达之后被丢弃。这种方式在像每条记录都是独立的日志等临时事件数据的情况可以工作得很好。但是有一种很关键的数据流类型是有主键的易变数据的变更日志（如数据库表的改变）。
 
     Let's discuss a concrete example of such a stream. Say we have a topic containing user email addresses; every time a user updates their email address we send a message to this topic using their user id as the primary key. Now say we send the following messages over some time period for a user with id 123, each message corresponding to a change in email address (messages for other ids are omitted):
     让我们来看看这种流数据的具体的例子。假设我们有一个topic，它包含有用户的邮箱地址。每次一个用户更新他们的邮箱地址我们就发送一条消息到这个topic，消息使用它们的用户id作为主键。现在假设我们发送了一段时间下面的消息，这些消息的用户id是123，每条消息都对应着邮箱地址的一个变更（其它用户的消息忽略）。
@@ -18,19 +18,19 @@
     123 => bill@gmail.com
 
     Log compaction gives us a more granular retention mechanism so that we are guaranteed to retain at least the last update for each primary key (e.g. bill@gmail.com). By doing this we guarantee that the log contains a full snapshot of the final value for every key not just keys that changed recently. This means downstream consumers can restore their own state off this topic without us having to retain a complete log of all changes.
-    Log compaction给了我们一个更大粒度的retention机制，这样我们可以保证每个主键都至少持有最后一条更新记录（如bill@gmail.com）。通过做到这些之后我们可以保证日志包含有一个完整的快照，这个快照包含了每个主键的最后一个记录，而不是仅包含了最近更新的主键的记录。这表示在不要求我们持有完整的所有变更日志的情况下，下游的consumer可以从这个topic恢复它们自己的状态。
+    日志压实给了我们一个更大粒度的数据滞留机制，这样我们可以保证每个主键都至少持有最后一条更新记录（如bill@gmail.com）。通过做到这些之后我们可以保证日志包含有一个完整的快照，这个快照包含了每个主键的最后一个记录，而不是仅包含了最近更新的主键的记录。这表示在不要求我们持有完整的所有变更日志的情况下，下游的consumer可以从这个topic恢复它们自己的状态。
   
     Let's start by looking at a few use cases where this is useful, then we'll see how it can be used.
     我们再来看看这种功能有用的一些用例，然后再来看看它们可以被怎么使用。
 
     1、Database change subscription. It is often necessary to have a data set in multiple data systems, and often one of these systems is a database of some kind (either a RDBMS or perhaps a new-fangled key-value store). For example you might have a database, a cache, a search cluster, and a Hadoop cluster. Each change to the database will need to be reflected in the cache, the search cluster, and eventually in Hadoop. In the case that one is only handling the real-time updates you only need recent log. But if you want to be able to reload the cache or restore a failed search node you may need a complete data set.
-    1、数据库变更订阅。通常很多数据系统里面都有一个数据集，并这些系统里面有一个是某种类型的数据库（如关系型数据库或新流行的key-value存储系统）。例如你可能会有一个数据库、一个缓存、一个搜索集群、一个hadoop集群。每个数据库的数据变更都必反映到缓存中，然后反映到搜索集群中，最后到达hadoop集群。如果有人只是变更了一下实时数据，那你只是需要一份最新的变更日志。如果你要重新加载缓存或者是恢复一个失效的搜索节点，那么你可能就需要一份完成的数据集了。
+    1、数据库变更订阅。通常很多数据系统里面都有一个数据集，并这些系统里面有一个是某种类型的数据库（如关系型数据库或新流行的key-value存储系统）。例如你可能会有一个数据库、一个缓存、一个搜索集群、一个hadoop集群。每个数据库的数据变更都必反映到缓存中，然后反映到搜索集群中，最后到达hadoop集群。如果有人只是更新了一下实时数据，那你只是需要一份最新的变更日志。如果你要重新加载缓存或者是恢复一个失效的搜索节点，那么你可能就需要一份完成的数据集了。
 
     2、Event sourcing. This is a style of application design which co-locates query processing with application design and uses a log of changes as the primary store for the application.
-    2、事件源。这一句不会翻（co-locates query processing with application design不知道是什么意思）
+    2、事件源。这一句不会翻译（co-locates query processing with application design不知道是什么意思）
 
     3、Journaling for high-availability. A process that does local computation can be made fault-tolerant by logging out changes that it makes to it's local state so another process can reload these changes and carry on if it should fail. A concrete example of this is handling counts, aggregations, and other "group by"-like processing in a stream query system. Samza, a real-time stream-processing framework, uses this feature for exactly this purpose.
-    3、高可用性的日志记录。一个进行本地计算的进程可以通过记录它的状态变更的日志而达到容错的能力，因为其它的进程可以在它失效之后重载这些变更然后继续后面的运行。一个具体点的例子就是在一个流式查询系统里面进行记数、聚集、各其它类似group by的处理。Samza，一个实时流处理框架就是使用这些特性来达到这个目的。
+    3、高可用性的日志记录。一个进行本地计算的进程可以通过记录它的状态变更的日志而达到容错的能力，因为其它的进程可以在它失效之后重载这些变更然后继续后面的运行。一个具体点的例子就是在一个流式查询系统里面进行记数、聚集、和其它类似group by的处理。Samza，一个实时流处理框架就是使用这些特性来达到这个目的。
 
     In each of these cases one needs primarily to handle the real-time feed of changes, but occasionally, when a machine crashes or data needs to be re-loaded or re-processed, one needs to do a full load. Log compaction allows feeding both of these use cases off the same backing topic. This style of usage of a log is described in more detail in this blog post.
     在这里的每个用例里面，一个是首先需要处理实时数据变更，但是在偶然情况下机器可能会失效，或者数据需要重新加载或者重新处理，另一个是需要进行一次完整的加载。这两个场景都可以通过Log compaction机制在同一个topic解决。这里篇文章更新详细地描述了这种类型的日志使用。
