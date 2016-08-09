@@ -1,13 +1,10 @@
   Log compaction ensures that Kafka will always retain at least the last known value for each message key within the log of data for a single topic partition. It addresses use cases and scenarios such as restoring state after application crashes or system failure, or reloading caches after application restarts during operational maintenance. Let's dive into these use cases in more detail and then describe how compaction works.
-
   Log compaction保证kafka在每个topic分区的数据日志内都至少持有最后一条接收到的消息key对应的消息value。它解决了这样一些用例和场景：在应用程序和系统错误之后恢复状态、日常维护中应用重启之后的缓存重新加载。让我们继续深入这些应用场景的细节然后看看compaction是怎么工作的。
 
   So far we have described only the simpler approach to data retention where old log data is discarded after a fixed period of time or when the log reaches some predetermined size. This works well for temporal event data such as logging where each record stands alone. However an important class of data streams are the log of changes to keyed, mutable data (for example, the changes to a database table).
-
   目前为止我们只是描述了简单的data retention的方法，data retention指的是旧的日志数据在固定的时间周期到达之后或者一个预定义的大小到达之后被丢弃。这种方式在像每条记录都是独立的日志等临时事件数据的情况可以工作得很好。但是有一种很关键的数据流类型是有主键的易变数据的变更日志（如数据库表的改变）。
 
   Let's discuss a concrete example of such a stream. Say we have a topic containing user email addresses; every time a user updates their email address we send a message to this topic using their user id as the primary key. Now say we send the following messages over some time period for a user with id 123, each message corresponding to a change in email address (messages for other ids are omitted):
-
   让我们来看看这种流数据的具体的例子。假设我们有一个topic，它包含有用户的邮箱地址。每次一个用户更新他们的邮箱地址我们就发送一条消息到这个topic，消息使用它们的用户id作为主键。现在假设我们发送了一段时间下面的消息，这些消息的用户id是123，每条消息都对应着邮箱地址的一个变更（其它用户的消息忽略）。
 
     123 => bill@microsoft.com
@@ -21,69 +18,53 @@
     123 => bill@gmail.com
 
   Log compaction gives us a more granular retention mechanism so that we are guaranteed to retain at least the last update for each primary key (e.g. bill@gmail.com). By doing this we guarantee that the log contains a full snapshot of the final value for every key not just keys that changed recently. This means downstream consumers can restore their own state off this topic without us having to retain a complete log of all changes.
-
   Log compaction给了我们一个更大粒度的retention机制，这样我们可以保证每个主键都至少持有最后一条更新记录（如bill@gmail.com）。通过做到这些之后我们可以保证日志包含有一个完整的快照，这个快照包含了每个主键的最后一个记录，而不是仅包含了最近更新的主键的记录。这表示在不要求我们持有完整的所有变更日志的情况下，下游的consumer可以从这个topic恢复它们自己的状态。
   
   Let's start by looking at a few use cases where this is useful, then we'll see how it can be used.
-
   我们再来看看这种功能有用的一些用例，然后再来看看它们可以被怎么使用。
 
-  Database change subscription. It is often necessary to have a data set in multiple data systems, and often one of these systems is a database of some kind (either a RDBMS or perhaps a new-fangled key-value store). For example you might have a database, a cache, a search cluster, and a Hadoop cluster. Each change to the database will need to be reflected in the cache, the search cluster, and eventually in Hadoop. In the case that one is only handling the real-time updates you only need recent log. But if you want to be able to reload the cache or restore a failed search node you may need a complete data set.
-
+  1、Database change subscription. It is often necessary to have a data set in multiple data systems, and often one of these systems is a database of some kind (either a RDBMS or perhaps a new-fangled key-value store). For example you might have a database, a cache, a search cluster, and a Hadoop cluster. Each change to the database will need to be reflected in the cache, the search cluster, and eventually in Hadoop. In the case that one is only handling the real-time updates you only need recent log. But if you want to be able to reload the cache or restore a failed search node you may need a complete data set.
   1、数据库变更订阅。通常很多数据系统里面都有一个数据集，并这些系统里面有一个是某种类型的数据库（如关系型数据库或新流行的key-value存储系统）。例如你可能会有一个数据库、一个缓存、一个搜索集群、一个hadoop集群。每个数据库的数据变更都必反映到缓存中，然后反映到搜索集群中，最后到达hadoop集群。如果有人只是变更了一下实时数据，那你只是需要一份最新的变更日志。如果你要重新加载缓存或者是恢复一个失效的搜索节点，那么你可能就需要一份完成的数据集了。
 
-  Event sourcing. This is a style of application design which co-locates query processing with application design and uses a log of changes as the primary store for the application.
-  
-  2、事件源。
-  这一句不会翻（co-locates query processing with application design不知道是什么意思）
+  2、Event sourcing. This is a style of application design which co-locates query processing with application design and uses a log of changes as the primary store for the application.
+  2、事件源。这一句不会翻（co-locates query processing with application design不知道是什么意思）
 
   3、Journaling for high-availability. A process that does local computation can be made fault-tolerant by logging out changes that it makes to it's local state so another process can reload these changes and carry on if it should fail. A concrete example of this is handling counts, aggregations, and other "group by"-like processing in a stream query system. Samza, a real-time stream-processing framework, uses this feature for exactly this purpose.
-
   3、高可用性的日志记录。一个进行本地计算的进程可以通过记录它的状态变更的日志而达到容错的能力，因为其它的进程可以在它失效之后重载这些变更然后继续后面的运行。一个具体点的例子就是在一个流式查询系统里面进行记数、聚集、各其它类似group by的处理。Samza，一个实时流处理框架就是使用这些特性来达到这个目的。
 
   In each of these cases one needs primarily to handle the real-time feed of changes, but occasionally, when a machine crashes or data needs to be re-loaded or re-processed, one needs to do a full load. Log compaction allows feeding both of these use cases off the same backing topic. This style of usage of a log is described in more detail in this blog post.
-  
   在这里的每个用例里面，一个是首先需要处理实时数据变更，但是在偶然情况下机器可能会失效，或者数据需要重新加载或者重新处理，另一个是需要进行一次完整的加载。这两个场景都可以通过Log compaction机制在同一个topic解决。这里篇文章更新详细地描述了这种类型的日志使用。
 
   The general idea is quite simple. If we had infinite log retention, and we logged each change in the above cases, then we would have captured the state of the system at each time from when it first began. Using this complete log, we could restore to any point in time by replaying the first N records in the log. This hypothetical complete log is not very practical for systems that update a single record many times as the log will grow without bound even for a stable dataset. The simple log retention mechanism which throws away old updates will bound space but the log is no longer a way to restore the current state—now restoring from the beginning of the log no longer recreates the current state as old updates may not be captured at all.
-
   其中主要的思想是很简单的。如果我们持有无限日志，然后记录上面用例的每一次变更，那么我们就会捕获到系统状态从最开始之后的每一次变更。通过这个完整的日志，我们通过重做日志记录的前面N次动作可以恢复到任意时间点的状态。这种假设的完整的日志对于一个会更改一条记录很多次的系统来说是不实际的，因为日志会无边界的增长，即使对于一个相对稳定的系统也一样。简单的日志滞留机制即丢弃旧数据的方式会限制日志的无限制增长，但是这些日志也就不再可以恢复系统的当前状态。因为现在从最开始的日志恢复的方法不再可以重新创建当前状态了，因为旧的一些数据更新已经被丢弃了。
 
   Log compaction is a mechanism to give finer-grained per-record retention, rather than the coarser-grained time-based retention. The idea is to selectively remove records where we have a more recent update with the same primary key. This way the log is guaranteed to have at least the last state for each key.
-  
   Log compaction是一种细粒度的每条记录滞留机制，而不是粗粒度的基于时间的滞留机制。主要思想是有选择性的删除一些同一个主键有更新的数据变更记录的数据。通过这种方法就可以保证每个主键在日志里面都至少拥有最后一条状态记录。
 
   This retention policy can be set per-topic, so a single cluster can have some topics where retention is enforced by size or time and other topics where retention is enforced by compaction.
-
   因为每个topic都可以设置滞留策略，所以单个集群可以拥有一些topic是基于大小和时间的滞留策略，然后另外一些topic是基于compaction的滞留策略。
 
   This functionality is inspired by one of LinkedIn's oldest and most successful pieces of infrastructure—a database changelog caching service called Databus. Unlike most log-structured storage systems Kafka is built for subscription and organizes data for fast linear reads and writes. Unlike Databus, Kafka acts as a source-of-truth store so it is useful even in situations where the upstream data source would not otherwise be replayable.
-
   这个功能的灵感来源于一个LinkedIn的最老且是最成功的架构的一部份--一个称为Databus的数据库变更日志缓存服务。
 跟大部份的基于日志的存储系统不同，kafka是为了订阅和快速线性的读写组织数据而构建的。
 跟Databus不同，kafka承担一个真实源存储的角色，所以在某些上游数据源不是很可靠的情况也是有用的。
 
   Log Compaction Basics
-
   Log Compaction的基础
 
   Here is a high-level picture that shows the logical structure of a Kafka log with the offset for each message.
-
   这些有张高级别的图片，它显示了kafka内每条消息和它对应的offset的逻辑结构。
 
 image::http://kafka.apache.org/images/log_cleaner_anatomy.png[dddd]
 
 
   The head of the log is identical to a traditional Kafka log. It has dense, sequential offsets and retains all messages. Log compaction adds an option for handling the tail of the log. The picture above shows a log with a compacted tail. Note that the messages in the tail of the log retain the original offset assigned when they were first written—that never changes. Note also that all offsets remain valid positions in the log, even if the message with that offset has been compacted away; in this case this position is indistinguishable from the next highest offset that does appear in the log. For example, in the picture above the offsets 36, 37, and 38 are all equivalent positions and a read beginning at any of these offsets would return a message set beginning with 38.
-
   这个日志的头部跟传统的kafka日志的头部是一样的。它有稠密的、连续的offset，然后持有所有的消息。Log compaction为处理日志的尾部增加了一个选项。上图显示了一个带有压紧的尾部的日志。请注意日志尾部的消息持有它们被第一次写入时分配的原始offset，这些offset永远都不会改变。还需要注意到所有的offset都保留着在日志里的合法位置，即使这些消息以及offset已经被压实到其它的地方去。在这些场景，这个位置是可以跟日志里面出现的下一个最高offset区分开来的。例如上图的offset 36、37、38都是相同的位置，然后一个从这些offset内任意一个开始的读操作都是返回从38开始的消息。
 
   Compaction also allows for deletes. A message with a key and a null payload will be treated as a delete from the log. This delete marker will cause any prior message with that key to be removed (as would any new message with that key), but delete markers are special in that they will themselves be cleaned out of the log after a period of time to free up space. The point in time at which deletes are no longer retained is marked as the "delete retention point" in the above diagram.
-
   Compaction也是允许删除的。一个消息带着一个key和一个空负载将会被看成是一个从日志删除的消息。这个删除标识将会导致这个key任何前面的消息都被删除（这个key对应的之后所有的消息也一样），但是这个删除标识会特殊一些，它们会在一段时间周期之后被从日志里面清除释放出空间。删除的那个时候的点将不再会被持有，在上图中被标识为“删除滞留点”
 
   The compaction is done in the background by periodically recopying log segments. Cleaning does not block reads and can be throttled to use no more than a configurable amount of I/O throughput to avoid impacting producers and consumers. The actual process of compacting a log segment looks something like this:
-
   compaction是通过在背后周期性的重拷贝日志段实现的。清理操作并不会阻塞读操作，然后会被限制为只使用不超过配置的io吞吐量来避免影响producer和consumer。压实日志段的真实操作看起来有点像下面：
 
 image::http://kafka.apache.org/images/log_compaction.png[ddd]
