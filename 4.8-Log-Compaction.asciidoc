@@ -124,8 +124,14 @@ image::http://kafka.apache.org/images/log_compaction.png[ddd]
   This can be done either at topic creation time or using the alter topic command.
   这个可以通过在创建topic时完成，也可以通过使用alter命令完成。
 
-Further cleaner configurations are described here.
+  Further cleaner configurations are described here.
+  更多的清理器配置在这里。
 
-Log Compaction Limitations
+  Log Compaction Limitations
+  日志清理的限制
 
-You cannot configure yet how much log is retained without compaction (the "head" of the log). Currently all segments are eligible except for the last segment, i.e. the one currently being written to.
+  You cannot configure yet how much log is retained without compaction (the "head" of the log). Currently all segments are eligible except for the last segment, i.e. the one currently being written to.
+  你不能配置在没有日志压实的时候持有多少日志（指日志头部）。目前所有段除了最后的一个段都是合适的，例如当前正在写入的那个段。
+
+
+
