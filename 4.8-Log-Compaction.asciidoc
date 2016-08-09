@@ -106,14 +106,24 @@ image::http://kafka.apache.org/images/log_compaction.png[ddd]
   3、从头到尾地重拷贝日志文件，并删除掉日志文件里面有更新的occurrence的keys。新的干净的段立即被置换进日志里去，所以一次重拷贝需要的额外的磁盘空间就仅仅只是一个额外的日志段的大小（而不一次完整的重拷贝的日志文件的大小）。
 
   4、The summary of the log head is essentially just a space-compact hash table. It uses exactly 24 bytes per entry. As a result with 8GB of cleaner buffer one cleaner iteration can clean around 366GB of log head (assuming 1k messages).
-Configuring The Log Cleaner
   4、日志头部摘要本质上只是一个空间压实的散列表。每一个entry只需要确切的24bytes。作为一个8GB的cleaner缓冲的结果，在一次迭代中它可能清理掉大约366GB的日志头部（假设消息是1k大小）
 
-The log cleaner is disabled by default. To enable it set the server config
-  log.cleaner.enable=true
-This will start the pool of cleaner threads. To enable log cleaning on a particular topic you can add the log-specific property
-  log.cleanup.policy=compact
-This can be done either at topic creation time or using the alter topic command.
+  Configuring The Log Cleaner
+  配置日志清理器
+
+  The log cleaner is disabled by default. To enable it set the server config
+  日志清理器默认是不启用的。可以通过服务器配置启用它：
+
+    log.cleaner.enable=true
+
+  This will start the pool of cleaner threads. To enable log cleaning on a particular topic you can add the log-specific property
+  这个配置会启动清理器线程池。可能通过为具体的topic设置具体日志属性启动针对该topic的日志清理
+
+    log.cleanup.policy=compact
+
+  This can be done either at topic creation time or using the alter topic command.
+  这个可以通过在创建topic时完成，也可以通过使用alter命令完成。
+
 Further cleaner configurations are described here.
 
 Log Compaction Limitations
